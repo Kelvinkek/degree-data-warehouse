@@ -33,12 +33,9 @@ The pipeline covers the full data warehousing lifecycle:
 
 Each team member designed three reports:
 
-| Member | Reports |
-|---|---|
-| Chan Yong Jie | Holiday vs Non-Holiday Average Sales · Shipper Performance · Stock Status |
-| Chee Zhao De  | Customer Acquisition · Customer Churn · Customer Lifespan |
-| Cheng Kei Kei | Employee Performance Analytics · Revenue Report · Supplier Cost Analysis |
-| Kek Quan Feng | Product Category Profit · Monthly Sales by Shippers · Product Rating from Customer |
+| Reports |
+|---|
+| Product Category Profit · Monthly Sales by Shippers · Product Rating from Customer |
 
 ## Project Structure
 
