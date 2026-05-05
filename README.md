@@ -68,10 +68,6 @@ Each team member designed three reports:
 │       ├── shippers_sub.txt
 │       └── supplier_sub.txt
 ├── Individual Report/               # Analytical SQL queries by team member
-│   ├── Chan Yong Jie/
-│   ├── Chee Zhao De/
-│   ├── Cheng Kei Kei/
-│   └── Kek Quan Feng/
 ├── .gitignore
 └── README.md
 ```
