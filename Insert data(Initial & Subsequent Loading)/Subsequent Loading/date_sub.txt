@@ -1,0 +1,77 @@
+CREATE OR REPLACE PROCEDURE Update_Date_Dimension AS
+	v_date DATE; 
+	v_end_date DATE; 
+    v_day_of_week NUMBER;
+    v_day_of_week_name VARCHAR2(10);
+    v_weekend CHAR(1);
+    v_holiday CHAR(1);
+	v_max_date_key NUMBER; 
+    v_peak_duration CHAR(1);
+    TYPE t_date_table IS TABLE OF DATE INDEX BY BINARY_INTEGER;
+    v_holidays t_date_table;
+	
+BEGIN
+    -- Populate the holiday dates for Malaysia
+    v_holidays(1) := TO_DATE('01/01', 'DD/MM'); 
+    v_holidays(2) := TO_DATE('01/05', 'DD/MM'); 
+    v_holidays(3) := TO_DATE('31/08', 'DD/MM'); 
+    v_holidays(4) := TO_DATE('16/09', 'DD/MM'); 
+    v_holidays(5) := TO_DATE('25/12', 'DD/MM');
+	
+	-- Retrieve the maximum date from Date_Dimension table
+    SELECT MAX(Calendar_Date) INTO v_date FROM Date_Dimension;
+	SELECT MAX(Date_Key) INTO v_max_date_key FROM Date_Dimension;
+	DBMS_OUTPUT.PUT_LINE(v_max_date_key);
+	
+	-- If no data exists in the table, initialize v_max_date_key to 0
+    IF v_max_date_key IS NULL THEN
+        v_max_date_key := 0;
+    END IF;
+    
+    -- Set the end date to the current date plus 1 year
+    v_end_date := ADD_MONTHS(TRUNC(v_date), 12);
+
+    WHILE v_date <= v_end_date LOOP
+        v_day_of_week := TO_NUMBER(TO_CHAR(v_date, 'D'));
+        v_day_of_week_name := TO_CHAR(v_date, 'Day');
+        v_weekend := CASE WHEN v_day_of_week IN (1, 7) THEN 'Y' ELSE 'N' END;
+        v_holiday := 'N';
+        FOR i IN v_holidays.FIRST..v_holidays.LAST LOOP
+            IF TO_CHAR(v_date, 'DD/MM') = TO_CHAR(v_holidays(i), 'DD/MM') THEN
+                v_holiday := 'Y';
+                EXIT; -- Exit the loop once the holiday is found
+            END IF;
+        END LOOP;
+        v_peak_duration := CASE WHEN EXTRACT(MONTH FROM v_date) = EXTRACT(DAY FROM v_date) THEN 'Y' ELSE 'N' END;
+
+        -- Increment DateKey
+        v_max_date_key := v_max_date_key + 1;
+		
+        INSERT INTO Date_Dimension (date_key, Calendar_date, Day_of_week, Day_Num_Cal_Month, Day_Num_Cal_Year,
+                                     Last_Day_in_Month_Ind, Cal_Week_End_Date, Cal_Week_in_Year, Cal_Month_Name,
+                                     Cal_Month_No_in_Year, Cal_Year_Month, Cal_Quarter, Cal_Year,
+                                     Holiday_Ind, Weekday_Ind)
+        VALUES (
+            v_max_date_key,
+            v_date,
+            TO_NUMBER(TO_CHAR(v_date, 'D')),
+            TO_NUMBER(TO_CHAR(v_date, 'DD')),
+            TO_NUMBER(TO_CHAR(v_date, 'DDD')),
+            CASE WHEN v_date = LAST_DAY(v_date) THEN 'Y' ELSE 'N' END,
+            NEXT_DAY(v_date - 1, 'SUNDAY'),
+            TO_NUMBER(TO_CHAR(v_date, 'WW')),
+            TO_CHAR(v_date, 'Month'),
+            TO_NUMBER(TO_CHAR(v_date, 'MM')),
+            TO_CHAR(v_date, 'YYYY-MM'),
+            'Q'||TO_CHAR(v_date, 'Q'),
+            TO_CHAR(v_date, 'YYYY'),
+            v_holiday, 
+            CASE WHEN TO_NUMBER(TO_CHAR(v_date, 'D')) BETWEEN 2 AND 6 THEN 'Y' ELSE 'N' END -- Weekday indicator
+        );
+
+        v_date := v_date + 1; -- Increment date
+    END LOOP;
+
+    COMMIT;
+END;
+/

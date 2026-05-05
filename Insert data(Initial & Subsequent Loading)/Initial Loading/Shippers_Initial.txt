@@ -1,0 +1,9 @@
+-- Shippers_Dimension 
+DROP SEQUENCE shipper_seq;
+CREATE SEQUENCE shipper_seq
+  START WITH 1
+  INCREMENT BY 1
+  NOCACHE;
+INSERT INTO Shippers_Dimension
+SELECT shipper_seq.NEXTVAL, shipperID, companyName
+From Shippers; 

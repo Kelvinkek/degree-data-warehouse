@@ -1,0 +1,52 @@
+CREATE OR REPLACE PROCEDURE Update_Employees_Dimension AS
+    v_EmployeeID           Employees.EmployeeID%TYPE;
+    v_LastName             Employees.LastName%TYPE;
+    v_FirstName            Employees.FirstName%TYPE;
+    v_Title                Employees.Title%TYPE;
+    v_Region               Employees.Region%TYPE;
+    v_Country              Employees.Country%TYPE;
+    v_EmployeeID_GEN       Employees_Dimension.EmployeeID_GEN%TYPE;
+    v_Name                 Employees_Dimension.Name%TYPE;
+
+    -- Declare cursor to fetch data from Employees table
+    CURSOR PROD_EMP IS
+        SELECT EmployeeID, FirstName, LastName, Title, Region, Country 
+        FROM Employees;
+BEGIN
+    -- Open cursor
+    OPEN PROD_EMP;
+    
+    -- Loop through each record fetched by the cursor
+    LOOP
+        -- Fetch data from cursor into variables
+        FETCH PROD_EMP INTO v_EmployeeID, v_FirstName, v_LastName, v_Title, v_Region, v_Country;
+        
+        -- Exit loop if no more records
+        EXIT WHEN PROD_EMP%NOTFOUND;
+        
+        -- Concatenate first name and last name into the name attribute
+        v_Name := v_FirstName || ' ' || v_LastName;
+        
+        -- Increment the EmployeeID_GEN
+        SELECT NVL(MAX(EmployeeID_GEN), 0) + 1 INTO v_EmployeeID_GEN FROM Employees_Dimension;
+        
+        -- Merge operation to perform subsequent loading
+        MERGE INTO Employees_Dimension ed
+        USING (SELECT v_EmployeeID AS EmployeeID, v_Name AS Name, v_Title AS Title, v_Country AS Country FROM DUAL) e
+        ON (ed.Name = e.Name)
+        
+        WHEN NOT MATCHED THEN
+            INSERT (EmployeeID_GEN, EmployeeID, Name, Title, Country)
+            VALUES (v_EmployeeID_GEN, e.EmployeeID, e.Name, e.Title, e.Country)
+        WHEN MATCHED THEN
+            UPDATE SET ed.Title = e.Title,
+                       ed.Country = e.Country;
+    END LOOP;
+    
+    -- Close cursor
+    CLOSE PROD_EMP;
+    
+    -- Commit changes
+    COMMIT;
+END;
+/

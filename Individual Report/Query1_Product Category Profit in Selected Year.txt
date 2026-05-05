@@ -1,0 +1,93 @@
+---- Formatting
+SET SERVEROUTPUT ON
+SET LINESIZE 204
+SET PAGESIZE 150
+ALTER SESSION SET NLS_DATE_FORMAT = 'DD/MM/YYYY';
+
+---- Column Formatting
+COLUMN category FORMAT A20 Heading "Category"
+COLUMN product FORMAT A40 Heading "Product Name"
+COLUMN month FORMAT A40 Heading "Month"
+COLUMN quantity FORMAT 99999999 Heading "Quantity"
+COLUMN totalSales FORMAT $99999999.99 Heading "Total Sales (USD)"
+COLUMN SupplierCost FORMAT $99999999.99 Heading "Supplier Cost (USD)"
+COLUMN totalNetProfit FORMAT $99999999.99 Heading "Total Net Profit (USD)"
+COLUMN avgtotalNetProfit FORMAT $99999999.99 Heading "Average Total Net Profit (USD)"
+
+COLUMN sum_totalNetProfit FORMAT $99999999.99 Heading "Total Net Profit (USD)"
+COLUMN sum_totalQuantity FORMAT 99999999 Heading "Total Quantity"
+COLUMN sum_avgtotalNetProfit FORMAT $99999999.99 Heading "Total Average Net Profit"
+
+-- Prompt user to input the year
+ACCEPT input_year DATE FORMAT 'YYYY' PROMPT 'Enter the year (YYYY):'
+
+TTITLE CENTER ============================================================================================================================================================================================================================================= SKIP 1 -
+CENTER 'Product Category Sales in Year ' input_year SKIP 1 -
+CENTER 'Report Generated On: ' _DATE RIGHT 'Page No. : ' FORMAT 999 SQL.PNO SKIP 1 -
+CENTER ============================================================================================================================================================================================================================================= SKIP 2
+BREAK ON category SKIP 2
+
+COMPUTE SUM LABEL 'Total' OF quantity ON category;
+COMPUTE SUM OF totalSales ON category;
+COMPUTE SUM OF SupplierCost ON category;
+COMPUTE SUM OF totalNetProfit ON category;
+COMPUTE SUM OF avgtotalNetProfit ON category;
+
+---- Report View
+CREATE OR REPLACE VIEW product_category_sales AS
+SELECT
+    pd.CategoryName AS category,    
+	pd.ProductName AS product,
+    TO_CHAR(d.calendar_date, 'Month') AS Month,
+    SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.Quantity_Order ELSE 0 END) AS quantity,
+    SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.Quantity_Order * fs.UnitPrice_Order ELSE 0 END) AS totalSales,
+	SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.Quantity_Order * fs.UnitPrice_Product ELSE 0 END) AS SupplierCost,
+    SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.Quantity_Order * fs.UnitPrice_Order ELSE 0 END) - SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.Quantity_Order * fs.UnitPrice_Product ELSE 0 END) AS totalNetProfit,
+    ROUND((SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.Quantity_Order * fs.UnitPrice_Order ELSE 0 END) - SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.Quantity_Order * fs.UnitPrice_Product ELSE 0 END)) / SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.Quantity_Order ELSE 0 END), 2) AS avgtotalNetProfit
+FROM 
+    Fact_Sales fs
+JOIN 
+    Products_Dimension pd ON fs.ProductID_Gen = pd.ProductID_Gen
+JOIN 
+    Date_Dimension d ON fs.OrderDate_Orders = d.date_key
+WHERE 
+    d.calendar_date BETWEEN TO_DATE('&input_year.' || '-01-01', 'YYYY-MM-DD') AND TO_DATE('&input_year.' || '-12-31', 'YYYY-MM-DD')
+GROUP BY
+    pd.CategoryName,
+	pd.ProductName,
+    TO_CHAR(d.calendar_date, 'Month'),
+    TO_CHAR(d.calendar_date, 'MM')
+ORDER BY
+    pd.CategoryName,
+    TO_CHAR(d.calendar_date, 'MM');
+
+SELECT * from product_category_sales;
+CLEAR BREAKS
+
+SET LINESIZE 96
+CREATE OR REPLACE VIEW product_rank_summary AS
+SELECT
+    RANK() OVER (ORDER BY SUM(totalNetProfit) ASC) AS REVENUE_RANK,
+    category,
+	SUM(Quantity) AS sum_totalQuantity,
+    SUM(totalNetProfit) AS sum_totalNetProfit,
+	SUM(avgtotalNetProfit) AS sum_avgtotalNetProfit
+FROM
+    product_category_sales
+GROUP BY
+    category;
+
+TTITLE CENTER ===================================================================================================================================================== SKIP 1 -
+CENTER 'Summary Product Category Ranking' SKIP 1 -
+CENTER 'Report Generated On: ' _DATE SKIP 1 -
+CENTER ===================================================================================================================================================== SKIP 2
+
+---- Show the contents of the summary table
+SELECT * FROM product_rank_summary;
+
+
+---- Clear formatting
+CLEAR COLUMNS
+CLEAR BREAKS
+CLEAR COMPUTES
+TTITLE OFF

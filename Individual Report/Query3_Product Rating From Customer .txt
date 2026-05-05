@@ -1,0 +1,90 @@
+---- Formatting
+SET SERVEROUTPUT ON
+SET LINESIZE 147
+SET PAGESIZE 100
+ALTER SESSION SET NLS_DATE_FORMAT = 'DD/MM/YYYY';
+
+---- Column Formatting
+COLUMN product FORMAT A35 Heading "Product Name"
+COLUMN Format_Date FORMAT A20 Heading "Format_Date"
+COLUMN month FORMAT A15 Heading "Month"
+COLUMN rate_quality FORMAT 99 Heading "Quality Rate"
+COLUMN rate_sustainability FORMAT 99 HEADING "Sustainability Rate"
+COLUMN rate_valuable FORMAT 99 HEADING "Valuable Rate"
+COLUMN rate_packaging FORMAT 99 HEADING "Packaging Rate"
+COLUMN rate_overall FORMAT 99.9 HEADING "Overall Rate"
+
+COLUMN sum_rate_overall FORMAT 99.9 HEADING "Overall Rate"
+
+-- Prompt user to input the year
+ACCEPT input_year DATE FORMAT 'YYYY' PROMPT 'Enter the year (YYYY):'
+
+TTITLE CENTER ===================================================================================================================================================================================== SKIP 1 -
+CENTER 'Product Rating From Customer in Year ' input_year SKIP 1 -
+CENTER 'Report Generated On: ' _DATE -
+RIGHT 'Page No. : ' FORMAT 999 SQL.PNO SKIP 1 -
+CENTER ===================================================================================================================================================================================== SKIP 2
+BREAK ON product SKIP 2
+
+COMPUTE AVG LABEL 'Average' OF rate_quality ON product;
+COMPUTE AVG OF rate_sustainability ON product;
+COMPUTE AVG OF rate_valuable ON product;
+COMPUTE AVG OF rate_packaging ON product;
+COMPUTE AVG OF rate_overall ON product;
+
+---- Report View
+CREATE OR REPLACE VIEW rating_by_customers AS
+SELECT
+	pd.ProductName AS product,    
+	TO_CHAR(d.calendar_date, 'DD-MM-YYYY') AS Format_Date,
+	TO_CHAR(d.calendar_date, 'Month') AS Month,
+	SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.cus_quality ELSE 0 END) AS rate_quality,
+	SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.cus_sustainability ELSE 0 END) AS rate_sustainability,
+	SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.cus_valuable ELSE 0 END) AS rate_valuable,
+	SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.cus_packaging ELSE 0 END) AS rate_packaging,
+	(SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.cus_quality ELSE 0 END) + SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.cus_packaging ELSE 0 END) + SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.cus_valuable ELSE 0 END) + SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.cus_sustainability ELSE 0 END)) / 4.0 AS rate_overall
+FROM 
+    Fact_Sales fs
+JOIN 
+    Products_Dimension pd ON fs.ProductID_Gen = pd.ProductID_Gen
+JOIN 
+    date_dimension d ON fs.ShippedDate_Orders = d.date_key
+WHERE 
+    d.calendar_date BETWEEN TO_DATE('&input_year.' || '-01-01', 'YYYY-MM-DD') AND TO_DATE('&input_year.' || '-12-31', 'YYYY-MM-DD')
+GROUP BY
+    pd.ProductName,
+    TO_CHAR(d.calendar_date, 'DD-MM-YYYY'),
+    TO_CHAR(d.calendar_date, 'Month')
+ORDER BY
+    pd.ProductName;
+
+SELECT * FROM rating_by_customers;
+CLEAR BREAKS
+
+SET LINESIZE 61
+CREATE OR REPLACE VIEW rating_rank_summary AS
+SELECT
+    RANK() OVER (ORDER BY AVG(rate_overall) DESC) AS REVENUE_RANK,
+    product,
+	AVG(rate_overall) AS sum_rate_overall
+FROM
+    rating_by_customers
+GROUP BY
+    product
+FETCH FIRST 20 ROWS ONLY;
+
+TTITLE CENTER ===================================================================================================================================================== SKIP 1 -
+CENTER 'Product Rating Ranking in Year ' input_year SKIP 1 -
+CENTER 'Report Generated On: ' _DATE SKIP 1 -
+CENTER ===================================================================================================================================================== SKIP 2
+
+---- Show the contents of the summary table
+SELECT * FROM rating_rank_summary;
+
+
+
+---- Clear formatting
+CLEAR COLUMNS
+CLEAR BREAKS
+CLEAR COMPUTES
+TTITLE OFF

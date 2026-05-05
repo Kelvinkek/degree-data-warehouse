@@ -1,0 +1,113 @@
+drop table Customers cascade constraints;
+drop table Suppliers cascade constraints;
+drop table Shippers cascade constraints;
+drop table Employees cascade constraints;
+drop table Products cascade constraints;
+drop table Categories cascade constraints;
+drop table Sup_orders cascade constraints;
+drop table Cus_orders cascade constraints;
+drop table Sup_order_details cascade constraints;
+drop table Cus_order_details cascade constraints;
+drop table Quality_Checking cascade constraints;
+
+
+CREATE TABLE Customers (
+  CustomerID   VARCHAR(5) NOT NULL, 
+  CompanyName  VARCHAR(40) NOT NULL, 
+  ContactName  VARCHAR(30), 
+  ContactTitle VARCHAR(30), 
+  City         VARCHAR(15), 
+  Region       VARCHAR(15), 
+  PostalCode   VARCHAR(10), 
+  Country      VARCHAR(15), 
+  PRIMARY KEY (CustomerID)
+);
+
+CREATE TABLE Employees (
+  EmployeeID number not null, 
+  LastName   VARCHAR(20) NOT NULL, 
+  FirstName  VARCHAR(10) NOT NULL, 
+  Title      VARCHAR(30), 
+  BirthDate  DATE, 
+  HireDate   DATE, 
+  City       VARCHAR(15), 
+  Region     VARCHAR(15), 
+  PostalCode VARCHAR(10), 
+  Country    VARCHAR(15), 
+  ReportsTo  number, 
+  Salary     number,
+  PRIMARY KEY (EmployeeID)
+);
+
+CREATE TABLE Categories (
+  CategoryID   number not null, 
+  CategoryName VARCHAR(15) UNIQUE NOT NULL, 
+  Description  VARCHAR(100), 
+  PRIMARY KEY (CategoryID)
+);
+
+CREATE TABLE Suppliers (
+  SupplierID   number NOT NULL, 
+  CompanyName  VARCHAR(40) NOT NULL, 
+  ContactName  VARCHAR(30), 
+  ContactTitle VARCHAR(30), 
+  City         VARCHAR(15), 
+  Region       VARCHAR(15), 
+  PostalCode   VARCHAR(10), 
+  Country      VARCHAR(15), 
+  PRIMARY KEY (SupplierID)
+);
+
+CREATE TABLE Products (
+  ProductID       number NOT NULL, 
+  ProductName     VARCHAR(40) NOT NULL, 
+  SupplierID      number, 
+  CategoryID      number, 
+  QuantityPerUnit VARCHAR(20), 
+  UnitPrice       number(6,2) DEFAULT 0, 
+  UnitsInStock    number DEFAULT 0, 
+  UnitsOnOrder    number DEFAULT 0, 
+  ReorderLevel    number DEFAULT 0, 
+  Discontinued    number(1) DEFAULT 0, 
+  PRIMARY KEY (ProductID),
+  constraint FK_CategoryID  FOREIGN KEY (CategoryID) REFERENCES Categories(CategoryID),
+  constraint FK_SupplierID  FOREIGN KEY (SupplierID) REFERENCES Suppliers(SupplierID) 
+);
+
+CREATE TABLE Shippers (
+  ShipperID   number NOT NULL, 
+  CompanyName VARCHAR(40) NOT NULL, 
+  Phone       VARCHAR(24), 
+  Price	      number NOT NULL, 
+  PRIMARY KEY (ShipperID)
+);
+
+CREATE TABLE Cus_Orders (
+  Cus_OrderID  number NOT NULL, 
+  CustomerID   VARCHAR(5), 
+  EmployeeID   number, 
+  OrderDate    DATE, 
+  RequiredDate DATE, 
+  ShippedDate  DATE, 
+  ShipVia      number, 
+  Freight      number(6,2) DEFAULT 0, 
+  PRIMARY KEY (Cus_OrderID),
+  FOREIGN KEY (ShipVia)    REFERENCES Shippers(ShipperID),
+  FOREIGN KEY (EmployeeID) REFERENCES Employees(EmployeeID),
+  FOREIGN KEY (CustomerID) REFERENCES Customers(CustomerID)
+);
+
+CREATE TABLE Cus_Order_Details (
+  Cus_OrderID   number NOT NULL, 
+  ProductID     number NOT NULL, 
+  UnitPrice     number(6,2) DEFAULT 0, 
+  Quantity      number, 
+  Discount      number(3,2) DEFAULT 0,
+  cus_quality         number, 
+  cus_sustainability  number, 
+  cus_valuable        number, 
+  cus_packaging       number,  
+  PRIMARY KEY (Cus_OrderID, ProductID),
+  FOREIGN KEY (Cus_OrderID) REFERENCES Cus_Orders(Cus_OrderID),
+  FOREIGN KEY (ProductID) REFERENCES Products(ProductID)
+);

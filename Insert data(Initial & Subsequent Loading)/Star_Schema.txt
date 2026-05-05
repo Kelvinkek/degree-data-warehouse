@@ -1,0 +1,102 @@
+-- Products_Dimension
+CREATE TABLE Products_Dimension(
+	ProductID_Gen 	NUMBER NOT NULL,
+	ProductID 		NUMBER NOT NULL,
+	ProductName		VARCHAR(40) Not NULL,
+	CategoryName	VARCHAR(15) NOT NULL,
+Primary Key(ProductID_Gen)
+);
+
+
+-- Employees_Dimension
+CREATE TABLE Employees_Dimension(
+	EmployeeID_Gen 	NUMBER NOT NULL,
+	EmployeeID 		NUMBER NOT NULL,
+	Name 			VARCHAR(30) NOT NULL,
+	Title 			VARCHAR(30),
+	Country 		VARCHAR(15),
+Primary Key(EmployeeID_Gen)
+);
+
+-- Shippers_Dimension
+CREATE TABLE Shippers_Dimension(
+	ShipperID_Gen 	NUMBER NOT NULL,
+	ShipperID 		NUMBER NOT NULL,
+	CompanyName		VARCHAR(40) NOT NULL, 
+Primary Key(ShipperID_Gen)
+);
+
+-- Customers_Dimension
+CREATE TABLE Customers_Dimension(
+	CustomerID_Gen 	NUMBER NOT NULL,
+	CustomerID  	VARCHAR(5) NOT NULL,
+	CompanyName		VARCHAR(40) NOT NULL,
+	Country 		VARCHAR(15),
+Primary Key(CustomerID_Gen)
+);
+
+-- Suppliers_Dimension
+CREATE TABLE Suppliers_Dimension(
+	SupplierID_Gen 	NUMBER NOT NULL,
+	SupplierID 		NUMBER NOT NULL,
+	CompanyName 	VARCHAR(40) NOT NULL,	
+	Country 		VARCHAR(15),
+Primary Key(SupplierID_Gen)
+);
+
+-- Date_Dimension
+CREATE TABLE Date_Dimension(
+	Date_key 			NUMBER 	NOT NULL,
+	Calendar_date 			DATE NOT NULL,
+	Day_of_week 			NUMBER,
+	Day_num_cal_month 		NUMBER,
+	Day_num_cal_year 		NUMBER,
+	Last_day_in_month_ind 		VARCHAR(1),
+	Cal_week_end_date 		DATE,
+	Cal_week_in_year 		NUMBER,
+	Cal_month_name 			VARCHAR(20),
+	Cal_month_no_in_year 		NUMBER,
+	Cal_year_month 			VARCHAR(7),
+	Cal_quarter 			VARCHAR(2),
+	Cal_year_quarter 		VARCHAR(6),
+	Cal_year 			NUMBER,
+	Holiday_ind 			VARCHAR(1),
+	Weekday_ind 			VARCHAR(1),
+Primary Key(Date_key)
+);
+
+-- Fact_Sales
+CREATE TABLE Fact_Sales (
+    CustomerID_Gen 			NUMBER NOT NULL,
+    ProductID_Gen 			NUMBER NOT NULL,
+    EmployeeID_Gen 			NUMBER NOT NULL,
+    ShipperID_Gen 			NUMBER NOT NULL,
+    SupplierID_Gen 			NUMBER NOT NULL,
+    RequiredDate_Orders 		NUMBER NOT NULL,
+    ShippedDate_Orders 			NUMBER NOT NULL,
+    OrderDate_Orders 			NUMBER NOT NULL,
+    ShipperPrice 			NUMBER,
+    UnitPrice_Order 			NUMBER,
+    UnitPrice_Product 			NUMBER,
+    UnitsInStock 			NUMBER,
+    UnitsOnOrder 			NUMBER,
+    Quantity_Order 			NUMBER,
+    Sales_Amount 			NUMBER(10,2),
+    Shipper_Cost			NUMBER(10,2),
+    Stock_Cost				NUMBER(10,2),
+    Profit 				NUMBER(10,2),
+	cus_quality 			NUMBER,
+	cus_packaging 			NUMBER,
+	cus_valuable 			NUMBER,
+	cus_sustainability 		NUMBER,
+    PRIMARY KEY (CustomerID_Gen, ProductID_Gen, EmployeeID_Gen, ShipperID_Gen, SupplierID_Gen, RequiredDate_Orders, 
+	ShippedDate_Orders, OrderDate_Orders),
+    FOREIGN KEY (CustomerID_Gen) REFERENCES Customers_Dimension(CustomerID_Gen),
+    FOREIGN KEY (ProductID_Gen) REFERENCES Products_Dimension(ProductID_Gen),
+    FOREIGN KEY (EmployeeID_Gen) REFERENCES Employees_Dimension(EmployeeID_Gen),
+    FOREIGN KEY (ShipperID_Gen) REFERENCES Shippers_Dimension(ShipperID_Gen),
+	FOREIGN KEY (SupplierID_Gen) REFERENCES Suppliers_Dimension(SupplierID_Gen),
+    FOREIGN KEY (RequiredDate_Orders) REFERENCES Date_Dimension(Date_key), 
+	FOREIGN KEY (ShippedDate_Orders) REFERENCES Date_Dimension(Date_key),
+	FOREIGN KEY (OrderDate_Orders) REFERENCES Date_Dimension(Date_key)
+);

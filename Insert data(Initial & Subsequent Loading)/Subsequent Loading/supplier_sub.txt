@@ -1,0 +1,46 @@
+CREATE OR REPLACE PROCEDURE Update_Suppliers_Dimension IS
+    -- Declare variables to hold data
+	v_SupplierID	       Suppliers.SupplierID%TYPE;
+	v_CompanyName          Suppliers.CompanyName%TYPE;
+	v_Country              Suppliers.Country%TYPE;
+	v_SupplierID_GEN 	   Suppliers_Dimension.SupplierID_GEN%TYPE;
+    
+    -- Declare cursor to fetch data from Suppliers table
+    CURSOR PROD_EMP IS
+        SELECT SupplierID, CompanyName, Country
+        FROM Suppliers;
+BEGIN
+    -- Open cursor
+    OPEN PROD_EMP;
+    
+    -- Loop through each record fetched by the cursor
+    LOOP
+        -- Fetch data from cursor into variables
+        FETCH PROD_EMP INTO v_SupplierID, v_CompanyName, v_Country;
+        
+        -- Exit loop if no more records
+        EXIT WHEN PROD_EMP%NOTFOUND;
+        
+        -- Increment the SupplierID_GEN
+        SELECT NVL(MAX(SupplierID_GEN), 0) + 1 INTO v_SupplierID_GEN FROM Suppliers_Dimension;
+        
+        -- Merge operation to perform subsequent loading
+		MERGE INTO Suppliers_Dimension sd
+		USING (SELECT v_SupplierID AS SupplierID, v_CompanyName AS CompanyName, v_Country AS Country FROM DUAL) s
+		ON (sd.CompanyName = s.CompanyName)
+		
+        WHEN NOT MATCHED THEN
+            INSERT (SupplierID_GEN, SupplierID, CompanyName, Country)
+            VALUES (v_SupplierID_GEN, s.SupplierID, s.CompanyName, s.Country)
+        WHEN MATCHED THEN
+            UPDATE SET sd.Country = s.Country;
+                       
+    END LOOP;
+    
+    -- Close cursor
+    CLOSE PROD_EMP;
+    
+    -- Commit changes
+    COMMIT;
+END;
+/

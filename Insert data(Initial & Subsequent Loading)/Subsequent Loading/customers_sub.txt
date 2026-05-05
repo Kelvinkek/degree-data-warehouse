@@ -1,0 +1,46 @@
+CREATE OR REPLACE PROCEDURE Update_Customers_Dimension IS
+    -- Declare variables to hold data
+	v_CustomerID	       Customers.CustomerID%TYPE;
+	v_CompanyName          Customers.CompanyName%TYPE;
+	v_Country              Customers.Country%TYPE;
+	v_CUSTOMERID_GEN 	   Customers_Dimension.CUSTOMERID_GEN%TYPE;
+    
+    -- Declare cursor to fetch data from Customers table
+    CURSOR PROD_EMP IS
+        SELECT CustomerID, CompanyName, Country
+        FROM Customers;
+BEGIN
+    -- Open cursor
+    OPEN PROD_EMP;
+    
+    -- Loop through each record fetched by the cursor
+    LOOP
+        -- Fetch data from cursor into variables
+        FETCH PROD_EMP INTO v_CustomerID, v_CompanyName, v_Country;
+        
+        -- Exit loop if no more records
+        EXIT WHEN PROD_EMP%NOTFOUND;
+        
+        -- Increment the CUSTOMERID_GEN
+        SELECT NVL(MAX(CUSTOMERID_GEN), 0) + 1 INTO v_CUSTOMERID_GEN FROM Customers_Dimension;
+        
+        -- Merge operation to perform subsequent loading
+		MERGE INTO Customers_Dimension cd
+		USING (SELECT v_CustomerID AS CustomerID, v_CompanyName AS CompanyName, v_Country AS Country FROM DUAL) c
+		ON (cd.CompanyName = c.CompanyName)
+		
+        WHEN NOT MATCHED THEN
+            INSERT (CUSTOMERID_GEN, CustomerID, CompanyName, Country)
+            VALUES (v_CUSTOMERID_GEN, c.CustomerID, c.CompanyName, c.Country)
+        WHEN MATCHED THEN
+            UPDATE SET cd.Country = c.Country;
+                       
+    END LOOP;
+    
+    -- Close cursor
+    CLOSE PROD_EMP;
+    
+    -- Commit changes
+    COMMIT;
+END;
+/

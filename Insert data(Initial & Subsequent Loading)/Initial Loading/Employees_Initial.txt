@@ -1,0 +1,9 @@
+-- Employees Dimension
+DROP SEQUENCE employee_seq;
+CREATE SEQUENCE employee_seq
+  START WITH 1
+  INCREMENT BY 1
+  NOCACHE;
+INSERT INTO EMPLOYEES_DIMENSION
+SELECT employee_seq.NEXTVAL, employeeID, firstname || ' ' || lastname AS FullName, Title, Country
+FROM employees;

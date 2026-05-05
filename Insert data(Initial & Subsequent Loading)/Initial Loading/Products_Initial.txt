@@ -1,0 +1,10 @@
+-- Products_Dimension
+DROP SEQUENCE product_seq;
+CREATE SEQUENCE product_seq
+  START WITH 1
+  INCREMENT BY 1
+  NOCACHE;
+INSERT INTO Products_Dimension
+SELECT product_seq.NEXTVAL, p.ProductID, p.ProductName, c.CategoryName
+From products p
+JOIN Categories c ON p.categoryID = c.categoryID;

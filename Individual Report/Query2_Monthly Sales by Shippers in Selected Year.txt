@@ -1,0 +1,80 @@
+---- Formatting
+SET SERVEROUTPUT ON
+SET LINESIZE 137
+SET PAGESIZE 150
+ALTER SESSION SET NLS_DATE_FORMAT = 'DD/MM/YYYY';
+
+---- Column Formatting
+COLUMN CompanyName FORMAT A20 Heading "Shippers Name"
+COLUMN month FORMAT A40 Heading "Month"
+COLUMN quantity FORMAT 99999999 Heading "Quantity"
+COLUMN Price FORMAT $999999999.99 HEADING "Shipper Price (USD)"
+COLUMN Sales_Revenue FORMAT $999999999.99 HEADING "Total Sales Revenue (USD)"
+
+COLUMN sum_totalQuantity FORMAT 99999999 Heading "Quantity"
+COLUMN sum_totalSalesRevenue FORMAT $999999999.99 HEADING "Total Sales Revenue (USD)"
+
+-- Prompt user to input the year
+ACCEPT input_year DATE FORMAT 'YYYY' PROMPT 'Enter the year (YYYY):'
+
+TTITLE CENTER ===================================================================================================================================================== SKIP 1 -
+CENTER 'Monthly Sales by Shippers in Year ' input_year SKIP 1 -
+CENTER 'Report Generated On: ' _DATE RIGHT 'Page No. : ' FORMAT 999 SQL.PNO SKIP 1 -
+CENTER ===================================================================================================================================================== SKIP 2
+BREAK ON shippers_name SKIP 1
+
+---- Report View
+CREATE OR REPLACE VIEW monthly_sales_by_shippers AS
+SELECT
+	sd.CompanyName AS shippers_name,    
+	TO_CHAR(d.calendar_date, 'Month') AS Month,
+	fs.ShipperPrice AS Price,
+    SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.Quantity_Order ELSE 0 END) AS Quantity,
+	SUM(CASE WHEN TO_CHAR(d.calendar_date, 'YYYY') = '&input_year.' THEN fs.Quantity_Order * fs.ShipperPrice ELSE 0 END) AS Sales_Revenue
+FROM 
+    Fact_Sales fs
+JOIN 
+    Shippers_Dimension sd ON fs.ShipperID_Gen = sd.ShipperID_Gen
+JOIN 
+    date_dimension d ON fs.ShippedDate_Orders = d.date_key
+WHERE 
+    d.calendar_date BETWEEN TO_DATE('&input_year.' || '-01-01', 'YYYY-MM-DD') AND TO_DATE('&input_year.' || '-12-31', 'YYYY-MM-DD')
+GROUP BY
+    sd.CompanyName,
+	fs.ShipperPrice,
+    TO_CHAR(d.calendar_date, 'Month'),
+    TO_CHAR(d.calendar_date, 'MM')
+ORDER BY
+    sd.CompanyName,
+    TO_CHAR(d.calendar_date, 'MM');
+
+SELECT * FROM monthly_sales_by_shippers;
+CLEAR BREAKS
+
+---- Create summary table for ranking
+SET LINESIZE 90
+
+CREATE OR REPLACE VIEW sales_rank_summary AS
+SELECT
+    RANK() OVER (ORDER BY SUM(Sales_Revenue) DESC) AS Revenue_Rank,
+    shippers_name,
+	SUM(Quantity) AS sum_totalQuantity,
+    SUM(Sales_Revenue) AS sum_totalSalesRevenue
+FROM
+    monthly_sales_by_shippers
+GROUP BY
+    shippers_name;
+
+TTITLE CENTER ===================================================================================================================================================== SKIP 1 -
+CENTER 'Summary Shippers Ranking' SKIP 1 -
+CENTER 'Report Generated On: ' _DATE SKIP 1 -
+CENTER ===================================================================================================================================================== SKIP 2
+
+---- Show the contents of the summary table
+SELECT * FROM sales_rank_summary;
+
+---- Clear formatting
+CLEAR COLUMNS
+CLEAR BREAKS
+CLEAR COMPUTES
+TTITLE OFF

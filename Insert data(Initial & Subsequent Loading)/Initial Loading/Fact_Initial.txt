@@ -1,0 +1,34 @@
+INSERT INTO Fact_Sales (
+    CustomerID_Gen, ProductID_Gen, EmployeeID_Gen, ShipperID_Gen, SupplierID_Gen, 
+    RequiredDate_Orders, ShippedDate_Orders, OrderDate_Orders, 
+    ShipperPrice, UnitPrice_Order, UnitPrice_Product, UnitsInStock, UnitsOnOrder,
+    Quantity_Order, Sales_Amount, Shipper_Cost , Stock_Cost, Profit,
+    cus_quality, cus_packaging, cus_valuable, cus_sustainability
+)
+SELECT
+    cd.CustomerID_Gen, pd.ProductID_Gen, ed.EmployeeID_Gen, sd.ShipperID_Gen, supd.SupplierID_Gen,
+    dd_req.Date_key AS RequiredDate_Orders, dd_ship.Date_key AS ShippedDate_Orders, dd_ord.Date_key AS OrderDate_Orders,
+    s.Price, od.UnitPrice AS UnitPrice_Order, p.UnitPrice AS UnitPrice_Product, p.UnitsInStock, p.UnitsOnOrder,
+    od.Quantity AS Quantity_Order, 
+    ((od.UnitPrice * od.Quantity) - od.Discount) AS Sales_amount,
+    (p.UnitPrice * od.Quantity) AS Stock_Cost,
+    (s.Price * od.Quantity) AS Shipper_Cost,
+    (((od.UnitPrice * od.Quantity) - od.Discount) - (p.UnitPrice * od.Quantity) - (s.Price * od.Quantity)) AS Profit,
+    od.cus_quality AS cus_quality, od.cus_packaging AS cus_packaging, 
+    od.cus_valuable AS cus_valuable, od.cus_sustainability AS cus_sustainability
+FROM
+    Cus_Orders o
+    JOIN Cus_Order_Details od ON o.Cus_OrderID = od.Cus_OrderID
+    JOIN Products p ON od.ProductID = p.ProductID
+    JOIN Employees e ON o.EmployeeID = e.EmployeeID
+    JOIN Customers cus ON o.CustomerID = cus.CustomerID
+    JOIN Shippers s ON o.ShipVia = s.ShipperID
+    JOIN Suppliers sup ON p.SupplierID = sup.SupplierID
+    JOIN Date_Dimension dd_req ON o.RequiredDate = dd_req.Calendar_date
+    JOIN Date_Dimension dd_ship ON o.ShippedDate = dd_ship.Calendar_date
+    JOIN Date_Dimension dd_ord ON o.OrderDate = dd_ord.Calendar_date
+    JOIN Customers_Dimension cd ON cus.CustomerID = cd.CustomerID
+    JOIN Products_Dimension pd ON p.ProductID = pd.ProductID
+    JOIN Employees_Dimension ed ON e.EmployeeID = ed.EmployeeID
+    JOIN Shippers_Dimension sd ON s.ShipperID = sd.ShipperID
+    JOIN Suppliers_Dimension supd ON sup.SupplierID = supd.SupplierID;

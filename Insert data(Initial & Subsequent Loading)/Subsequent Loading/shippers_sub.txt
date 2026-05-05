@@ -1,0 +1,45 @@
+CREATE OR REPLACE PROCEDURE Update_Shippers_Dimension IS
+    -- Declare variables to hold data
+	v_ShipperID	           Shippers.ShipperID%TYPE;
+	v_CompanyName          Shippers.CompanyName%TYPE;
+	v_ShipperID_GEN 	   Shippers_Dimension.ShipperID_GEN %TYPE;
+    
+    -- Declare cursor to fetch data from Shippers table
+    CURSOR PROD_EMP IS
+        SELECT ShipperID, CompanyName
+        FROM Shippers;
+BEGIN
+    -- Open cursor
+    OPEN PROD_EMP;
+    
+    -- Loop through each record fetched by the cursor
+    LOOP
+        -- Fetch data from cursor into variables
+        FETCH PROD_EMP INTO v_ShipperID, v_CompanyName;
+        
+        -- Exit loop if no more records
+        EXIT WHEN PROD_EMP%NOTFOUND;
+        
+        -- Increment the ShipperID_GEN
+        SELECT NVL(MAX(ShipperID_GEN), 0) + 1 INTO v_ShipperID_GEN FROM Shippers_Dimension;
+        
+        -- Merge operation to perform subsequent loading
+		MERGE INTO Shippers_Dimension shd
+		USING (SELECT v_ShipperID AS ShipperID, v_CompanyName AS CompanyName FROM DUAL) sh
+		ON (shd.CompanyName = sh.CompanyName)
+		
+        WHEN NOT MATCHED THEN
+            INSERT (ShipperID_GEN, ShipperID, CompanyName)
+            VALUES (v_ShipperID_GEN, sh.ShipperID, sh.CompanyName)
+        WHEN MATCHED THEN
+            UPDATE SET shd.ShipperID = sh.ShipperID;
+		
+    END LOOP;
+    
+    -- Close cursor
+    CLOSE PROD_EMP;
+    
+    -- Commit changes
+    COMMIT;
+END;
+/

@@ -1,0 +1,34 @@
+CREATE OR REPLACE PROCEDURE Update_Products_Dimension IS
+    v_ProductID           Products.ProductID%TYPE;
+    v_ProductName         Products.ProductName%TYPE;
+    v_CategoryName        Categories.CategoryName%TYPE;
+    v_ProductID_GEN      Products_Dimension.ProductID_GEN%TYPE;
+BEGIN
+    -- Loop through each record in Products table
+    FOR prod_rec IN (SELECT p.ProductID, p.ProductName, c.CategoryName
+                     FROM Products p
+                     JOIN Categories c ON p.CategoryID = c.CategoryID) LOOP
+        
+        -- Increment ProductID_GEN based on existing records in Products_Dimension
+        SELECT NVL(MAX(ProductID_GEN), 0) + 1 INTO v_ProductID_GEN FROM Products_Dimension;
+        
+        -- Merge operation to update or insert into Products_Dimension
+        MERGE INTO Products_Dimension pd
+        USING (SELECT prod_rec.ProductID AS ProductID, prod_rec.ProductName AS ProductName, prod_rec.CategoryName AS CategoryName FROM DUAL) p
+        ON (pd.ProductName = p.ProductName)
+        WHEN NOT MATCHED THEN
+            INSERT (ProductID_GEN, ProductID, ProductName, CategoryName)
+            VALUES (v_ProductID_GEN, p.ProductID, p.ProductName, p.CategoryName)
+        WHEN MATCHED THEN
+            UPDATE SET pd.CategoryName = p.CategoryName;
+    END LOOP;
+    
+    -- Commit changes
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN
+        -- Handle exceptions
+        DBMS_OUTPUT.PUT_LINE('An error occurred: ' || SQLERRM);
+        ROLLBACK; -- Rollback changes
+END;
+/

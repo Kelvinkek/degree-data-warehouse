@@ -1,0 +1,67 @@
+-- Date_Dimension
+DROP SEQUENCE date_key;
+create sequence date_key
+start with 1
+increment by 1;
+
+CREATE OR REPLACE PROCEDURE Insert_Date_Dimension AS
+    v_date DATE := TO_DATE('01/01/1994', 'DD/MM/YYYY');
+    v_end_date DATE := TO_DATE('31/12/1996', 'DD/MM/YYYY');
+    v_holiday_ind CHAR(1);
+BEGIN
+    DELETE FROM Date_Dimension; -- Clear existing data if any
+
+    WHILE v_date <= v_end_date LOOP
+        -- Initialize holiday indicator
+        v_holiday_ind := 'N';
+        
+        -- Check if the current date is a holiday
+        IF v_date IN (TO_DATE('01/01/1994', 'DD/MM/YYYY'),
+					  TO_DATE('01/05/1994', 'DD/MM/YYYY'),
+                      TO_DATE('31/8/1994', 'DD/MM/YYYY'),
+					  TO_DATE('16/9/1994', 'DD/MM/YYYY'),
+                      TO_DATE('25/12/1994', 'DD/MM/YYYY'),
+					  TO_DATE('01/01/1995', 'DD/MM/YYYY'),
+					  TO_DATE('01/05/1995', 'DD/MM/YYYY'),
+                      TO_DATE('31/8/1995', 'DD/MM/YYYY'),
+					  TO_DATE('16/9/1995', 'DD/MM/YYYY'),
+                      TO_DATE('25/12/1995', 'DD/MM/YYYY'),
+					  TO_DATE('01/01/1996', 'DD/MM/YYYY'),
+					  TO_DATE('01/05/1996', 'DD/MM/YYYY'),
+                      TO_DATE('31/8/1996', 'DD/MM/YYYY'),
+					  TO_DATE('16/9/1996', 'DD/MM/YYYY'),
+                      TO_DATE('25/12/1996', 'DD/MM/YYYY')) THEN 
+            v_holiday_ind := 'Y';
+        END IF;
+
+        INSERT INTO Date_Dimension (date_key, Calendar_date, Day_of_week, Day_Num_Cal_Month, Day_Num_Cal_Year,
+                                     Last_Day_in_Month_Ind, Cal_Week_End_Date, Cal_Week_in_Year, Cal_Month_Name,
+                                     Cal_Month_No_in_Year, Cal_Year_Month, Cal_Quarter, Cal_Year,
+                                     Holiday_Ind, Weekday_Ind)
+        VALUES (
+            DATE_KEY.NEXTVAL,
+            v_date,
+            TO_NUMBER(TO_CHAR(v_date, 'D')),
+            TO_NUMBER(TO_CHAR(v_date, 'DD')),
+            TO_NUMBER(TO_CHAR(v_date, 'DDD')),
+            CASE WHEN v_date = LAST_DAY(v_date) THEN 'Y' ELSE 'N' END,
+            NEXT_DAY(v_date - 1, 'SUNDAY'),
+            TO_NUMBER(TO_CHAR(v_date, 'WW')),
+            TO_CHAR(v_date, 'Month'),
+            TO_NUMBER(TO_CHAR(v_date, 'MM')),
+            TO_CHAR(v_date, 'YYYY-MM'),
+            'Q'||TO_CHAR(v_date, 'Q'),
+            TO_CHAR(v_date, 'YYYY'),
+            v_holiday_ind, -- Holiday indicator
+            CASE WHEN TO_NUMBER(TO_CHAR(v_date, 'D')) BETWEEN 2 AND 6 THEN 'Y' ELSE 'N' END -- Weekday indicator
+        );
+
+        v_date := v_date + 1; -- Increment date
+    END LOOP;
+
+    COMMIT;
+END;
+/
+
+SET SERVEROUTPUT ON;
+EXECUTE Insert_Date_Dimension;

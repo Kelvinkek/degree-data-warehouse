@@ -1,0 +1,9 @@
+-- Customers_Dimension 
+DROP SEQUENCE cust_seq;
+CREATE SEQUENCE cust_seq
+  START WITH 1
+  INCREMENT BY 1
+  NOCACHE;
+INSERT INTO Customers_Dimension
+SELECT cust_seq.NEXTVAL, customerID, companyName, country
+From customers;
